@@ -1,0 +1,52 @@
+[project]
+name = "rasp-telemetria"
+version = "0.1.0"
+description = "Track-side timing unit for car runs: Raspberry Pi 4, touchscreen, start light, finish beam, Telegram bot"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "aiogram>=3.15",
+    "aiosqlite>=0.20",
+    "alembic>=1.14",
+    "gpiod>=2.2; sys_platform == 'linux'",
+    "pydantic-settings>=2.6",
+    "pyside6>=6.8.1",
+    "python-dotenv>=1.0",
+    "sqlalchemy[asyncio]>=2.0.36",
+    "tzdata>=2024.1; sys_platform == 'win32'",
+]
+
+[dependency-groups]
+dev = [
+    "mypy>=1.13",
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.8",
+]
+
+[build-system]
+requires = ["uv_build>=0.9,<0.15"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "ASYNC"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+plugins = ["pydantic.mypy"]
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["gpiod", "gpiod.*"]
+ignore_missing_imports = true
