@@ -1,0 +1,73 @@
+{
+  "slug": "_scaffold",
+  "source": "docs/architecture-map.md (mode: greenfield-bootstrap, reflects f7365e2)",
+  "preconditions": [
+    "uv installed on the dev machine (it installs Python 3.14 itself via `uv python install 3.14`)",
+    "The skeleton is built and tested on Windows with HARDWARE=fake; no Raspberry Pi is needed for S1-S5, S7"
+  ],
+  "tasks": [
+    {
+      "id": "S1",
+      "title": "Create the uv project, layered package, ports and composition-root entry point",
+      "layer": "scaffold",
+      "deps": [],
+      "acs": [],
+      "dod": "`uv sync` succeeds on Windows (gpiod dependency carries the marker sys_platform == 'linux'); `uv run python -m rasp_telemetria --check` imports all layers, loads settings from env/.env, wires fake hardware, and exits 0 without opening a window or contacting Telegram; domain/app/infra/bot/ui packages exist with domain/errors.py (TelemetriaError), app/clock.py (Clock + MonotonicClock protocols), app/hardware.py (StartLight + FinishSensor protocols), infra/settings.py (pydantic-settings: BOT_TOKEN, DATABASE_URL, LOG_LEVEL, TIMEZONE, HARDWARE, GPIO_CHIP, GPIO_RED1..3, GPIO_GREEN, GPIO_FINISH), infra/gpio/fake.py (fake StartLight/FinishSensor), bot/middleware.py (error middleware); .env.example committed; .env and data/ gitignored",
+      "files_hint": ["pyproject.toml", ".python-version", "src/rasp_telemetria/__main__.py", "src/rasp_telemetria/domain/", "src/rasp_telemetria/app/", "src/rasp_telemetria/infra/", "src/rasp_telemetria/infra/gpio/", "src/rasp_telemetria/bot/", "src/rasp_telemetria/ui/", ".env.example", ".gitignore"]
+    },
+    {
+      "id": "S2",
+      "title": "Wire pytest + pytest-asyncio, ruff and mypy, with a skeleton smoke test",
+      "layer": "scaffold",
+      "deps": ["S1"],
+      "acs": [],
+      "dod": "`uv run pytest` runs green including tests/test_smoke.py (wiring builds with a fake bot token, HARDWARE=fake and a temp SQLite URL); tests/unit/, tests/integration/ and tests/ui/ exist; `uv run ruff check .`, `uv run ruff format --check .` and `uv run mypy src` (strict) pass",
+      "files_hint": ["pyproject.toml", "tests/test_smoke.py", "tests/unit/", "tests/integration/", "tests/ui/", "tests/conftest.py"]
+    },
+    {
+      "id": "S3",
+      "title": "Set up async SQLAlchemy engine/session (WAL) and Alembic with an initial empty migration",
+      "layer": "scaffold",
+      "deps": ["S1"],
+      "acs": [],
+      "dod": "`uv run alembic upgrade head` then `uv run alembic downgrade base` both succeed against a temp SQLite file; migrations/versions/0001_initial.py exists (empty upgrade/downgrade, render_as_batch enabled); infra/db/ holds the engine/session factory (sets PRAGMA journal_mode=WAL) and an empty models module; an integration test applies and reverts migrations",
+      "files_hint": ["alembic.ini", "migrations/env.py", "migrations/versions/0001_initial.py", "src/rasp_telemetria/infra/db/", "tests/integration/test_migrations.py"]
+    },
+    {
+      "id": "S4",
+      "title": "Add the Qt Quick shell and the Qt <-> asyncio thread bridge",
+      "layer": "scaffold",
+      "deps": ["S1", "S2"],
+      "acs": [],
+      "dod": "`uv run python -m rasp_telemetria` (HARDWARE=fake, no BOT_TOKEN needed in a --no-bot dev mode) opens an empty full-screen-capable QML main window and starts the asyncio loop on a worker thread; ui/bridge.py submits coroutines with asyncio.run_coroutine_threadsafe and delivers results to Qt via queued signals; ui/qml/Main.qml, ui/qml/Theme.qml (singleton) and ui/qml/components/ exist; closing the window stops the asyncio thread cleanly; a tests/ui/ test (QT_QPA_PLATFORM=offscreen) round-trips one call through the bridge; mypy and ruff still pass",
+      "files_hint": ["src/rasp_telemetria/ui/app.py", "src/rasp_telemetria/ui/bridge.py", "src/rasp_telemetria/ui/qml/Main.qml", "src/rasp_telemetria/ui/qml/Theme.qml", "src/rasp_telemetria/ui/qml/components/", "src/rasp_telemetria/ui/viewmodels/", "tests/ui/test_bridge.py"]
+    },
+    {
+      "id": "S5",
+      "title": "Add the GitHub Actions CI workflow (ruff, mypy, pytest offscreen)",
+      "layer": "scaffold",
+      "deps": ["S2", "S3", "S4"],
+      "acs": [],
+      "dod": "`.github/workflows/ci.yml` is valid YAML and runs on push/PR on ubuntu-latest: install Qt runtime system libs needed by PySide6 offscreen, setup-uv, `uv sync`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy src`, `QT_QPA_PLATFORM=offscreen HARDWARE=fake uv run pytest`; commands identical to architecture-map machine keys",
+      "files_hint": [".github/workflows/ci.yml"]
+    },
+    {
+      "id": "S6",
+      "title": "Add the Raspberry Pi deployment: systemd user service, gpiod adapter stub and setup guide",
+      "layer": "scaffold",
+      "deps": ["S4"],
+      "acs": [],
+      "dod": "deploy/rasp-telemetria.service is a valid systemd user unit (ExecStart via uv run python -m rasp_telemetria, Restart=on-failure, graphical-session target); docs/deploy-pi.md lists the one-time setup (Raspberry Pi OS Trixie 64-bit, desktop autologin, user in gpio group, uv install, git clone, .env, alembic upgrade head, systemctl --user enable) and the update command `git pull && uv sync && uv run alembic upgrade head`; infra/gpio/gpiod_adapter.py implements StartLight/FinishSensor over gpiod v2 (import guarded so Windows and mypy still pass); scripts/gpio_bench.py exists as the manual on-Pi check for edge timestamps; whether `gpiod` installs on aarch64 + Python 3.14 from a wheel or needs build tools is recorded in docs/deploy-pi.md",
+      "files_hint": ["deploy/rasp-telemetria.service", "docs/deploy-pi.md", "src/rasp_telemetria/infra/gpio/gpiod_adapter.py", "scripts/gpio_bench.py"]
+    },
+    {
+      "id": "S7",
+      "title": "Write CLAUDE.md from the foundation conventions",
+      "layer": "scaffold",
+      "deps": ["S1"],
+      "acs": [],
+      "dod": "CLAUDE.md states the layers and dependency direction, the threading rule (Qt main thread vs asyncio thread, bridge only), the timing rule (CLOCK_MONOTONIC ns, gpiod timestamp_ns), the commands (sync/test/lint/format/types/migrate/run/--check), ID/time/error/config/hardware/test conventions, single-instance constraint, and links docs/architecture-map.md + docs/adr/; nothing contradicts the map",
+      "files_hint": ["CLAUDE.md"]
+    }
+  ]
+}
