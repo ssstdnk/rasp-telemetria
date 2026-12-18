@@ -203,8 +203,9 @@ No UI code exists yet. These are the rules the first UI feature establishes:
 - **QtAsyncio is not used.** As of the PySide6 docs and the 2024–2025 bug reports, it does not
   implement network I/O (`create_connection`, `getaddrinfo`), which aiogram/aiohttp need. Hence
   the separate asyncio thread (ADR-0003).
-- **`gpiod` wheels on PyPI for aarch64 + Python 3.14 are not yet verified.** Check during
-  scaffold. If missing, it builds from source, which needs build tools on the Pi.
+- **`gpiod` installs from a prebuilt wheel.** Version 2.6.0 ships `cp314`
+  `manylinux_2_28_aarch64` wheels (PyPI, checked during scaffold), so no build tools are needed on
+  the Pi. It also ships `py.typed`, so mypy checks the adapter against real types on Linux.
 - **Bot access control is undecided** (idea brief §8). To be settled in `specify`.
 
 ## Reconciliation with the authored architecture doc
